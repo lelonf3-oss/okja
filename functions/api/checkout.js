@@ -40,14 +40,19 @@ export async function onRequestPost({ request, env }) {
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      Authorization: `Bearer ${env.STRIPE_SECRET_KEY.trim()}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
     body: params,
   });
 
   const session = await res.json();
-  if (!res.ok || !session.url) return json({ error: "Could not start checkout." }, 502);
+
+  if (!res.ok || !session.url) {
+    // Zeigt Stripes echte Fehlermeldung an, damit man den Grund sieht
+    const msg = (session && session.error && session.error.message) || "Could not start checkout.";
+    return json({ error: msg }, 502);
+  }
 
   return json({ url: session.url });
 }
