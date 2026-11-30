@@ -30,8 +30,23 @@
     flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:1.4rem;padding:24px 0;
   }
-  main svg{width:clamp(90px,22vh,150px);height:auto;display:block}
+  main svg{width:clamp(90px,22vh,150px);height:auto;display:block;overflow:visible}
   main p{font-size:clamp(.9rem,2.6vw,1.05rem);letter-spacing:.04em}
+
+  /* Figur-Animation */
+  .fig{animation:bob .6s ease-in-out infinite alternate}
+  .arm-l,.arm-r{transform-box:view-box;transform-origin:50px 58px}
+  .arm-l{animation:armL .6s ease-in-out infinite alternate}
+  .arm-r{animation:armR .6s ease-in-out infinite alternate}
+  .eyes{transform-box:view-box;transform-origin:50px 26px;animation:blink 4s infinite}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+  @keyframes armL{from{transform:rotate(-16deg)}to{transform:rotate(14deg)}}
+  @keyframes armR{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  @media (prefers-reduced-motion:reduce){
+    .fig,.arm-l,.arm-r,.eyes{animation:none}
+  }
+
   footer{
     width:100%;max-width:380px;
     display:flex;flex-direction:column;align-items:center;gap:14px;
@@ -78,15 +93,19 @@
 <main>
   <svg viewBox="0 0 100 140" fill="none" stroke="#fff" stroke-width="4"
        stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="A small stick figure">
-    <circle cx="50" cy="28" r="16"/>
-    <circle cx="44" cy="26" r="1.6" fill="#fff" stroke="none"/>
-    <circle cx="56" cy="26" r="1.6" fill="#fff" stroke="none"/>
-    <path d="M43 34 Q50 40 57 34" stroke-width="2.5"/>
-    <path d="M50 44 L50 90"/>
-    <path d="M50 58 L27 44"/>
-    <path d="M50 58 L73 44"/>
-    <path d="M50 90 L35 126"/>
-    <path d="M50 90 L65 126"/>
+    <g class="fig">
+      <circle cx="50" cy="28" r="16"/>
+      <g class="eyes" fill="#fff" stroke="none">
+        <circle cx="44" cy="26" r="1.6"/>
+        <circle cx="56" cy="26" r="1.6"/>
+      </g>
+      <path d="M43 34 Q50 40 57 34" stroke-width="2.5"/>
+      <path d="M50 44 L50 90"/>
+      <path class="arm-l" d="M50 58 L27 44"/>
+      <path class="arm-r" d="M50 58 L73 44"/>
+      <path d="M50 90 L35 126"/>
+      <path d="M50 90 L65 126"/>
+    </g>
   </svg>
   <p>he just wants to be a millionaire.</p>
 </main>
@@ -98,68 +117,3 @@
   </div>
 
   <label class="amount" id="amountWrap" hidden>
-    <span>€</span>
-    <input id="amountInput" type="text" inputmode="decimal" autocomplete="off"
-           placeholder="your amount (min. 1)" aria-label="Amount in euros">
-  </label>
-
-  <button class="go" id="go" type="button">HELP HIM OUT</button>
-  <div class="err" id="err" role="alert"></div>
-
-  <p class="note">Your contribution goes directly to the creator to support this personal goal. This is not a charity or investment, and no financial return is promised.</p>
-</footer>
-
-<script>
-(function () {
-  var opts = Array.prototype.slice.call(document.querySelectorAll(".opt"));
-  var wrap = document.getElementById("amountWrap");
-  var input = document.getElementById("amountInput");
-  var go = document.getElementById("go");
-  var err = document.getElementById("err");
-  var mode = "one";
-
-  opts.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      mode = btn.getAttribute("data-mode");
-      opts.forEach(function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
-      wrap.hidden = mode !== "other";
-      err.textContent = "";
-      if (mode === "other") input.focus();
-    });
-  });
-
-  go.addEventListener("click", function () {
-    var amount = 1;
-    if (mode === "other") {
-      amount = Number(input.value.trim().replace(",", "."));
-      if (!isFinite(amount) || amount < 1) {
-        err.textContent = "minimum is €1.";
-        return;
-      }
-    }
-    err.textContent = "";
-    go.disabled = true;
-    go.textContent = "...";
-
-    fetch("/api/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: amount })
-    })
-      .then(function (r) {
-        return r.json().then(function (d) { return { ok: r.ok, data: d }; });
-      })
-      .then(function (res) {
-        if (!res.ok || !res.data.url) throw new Error(res.data.error || "Something went wrong.");
-        window.location.href = res.data.url;
-      })
-      .catch(function (e) {
-        err.textContent = String(e.message).toLowerCase();
-        go.disabled = false;
-        go.textContent = "HELP HIM OUT";
-      });
-  });
-})();
-</script>
-</body>
-</html>
