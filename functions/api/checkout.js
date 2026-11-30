@@ -32,6 +32,7 @@ export async function onRequestPost({ request, env }) {
   params.set("mode", "payment");
   params.set("success_url", `${origin}/thanks`);
   params.set("cancel_url", `${origin}/`);
+  params.set("managed_payments[enabled]", "false");
   params.set("line_items[0][quantity]", "1");
   params.set("line_items[0][price_data][currency]", "eur");
   params.set("line_items[0][price_data][unit_amount]", String(cents));
